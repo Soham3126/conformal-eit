@@ -18,7 +18,8 @@ printed by exp3_ktc_real.m (--ktc_sigma, default 0.0152); this matters only for 
 
     python run_comparison.py
 Writes results/exp6_comparison_regions.csv (Table 5), results/exp6_comparison_metrics.csv
-(extra columns of Table 4) and results/exp6_comparison_tables.tex.
+(extra columns of Table 4) and results/exp6_comparison_tables.tex, and caches the
+reconstructed images in data/exp6_recon_cache.npz for run_topology.py.
 """
 import argparse, os
 import h5py
@@ -147,8 +148,8 @@ def run(root, ktc_sigma):
     Xtv = sio.loadmat(os.path.join(data, f"conf_tv_level{lv}.mat"))["Xt"]
     n = D["Y"].shape[1]; nc = int(round(CAL_FRAC * n)); rng = np.random.default_rng(SEED + L)
     splits = [(p[:nc], p[nc:]) for p in (rng.permutation(n) for _ in range(N_SPLITS))]
-    results["sim_level3"] = evaluate({"gn": G_gn @ D["Y"], "tikhonov": G_tk @ D["Y"], "tv": Xtv},
-                                     rel_score(ops["R"] @ D["Y"]), D["T"], grid, splits)
+    imgs_sim = {"gn": G_gn @ D["Y"], "tikhonov": G_tk @ D["Y"], "tv": Xtv}
+    results["sim_level3"] = evaluate(imgs_sim, rel_score(ops["R"] @ D["Y"]), D["T"], grid, splits)
     print(f"   simulated level 3: {n} phantoms")
     # ---- real KTC2023 ----
     K = load_ktc(root)
@@ -170,8 +171,12 @@ def run(root, ktc_sigma):
     Xtv = tv_recon(Ym, opk["J"], opk["Dg"], ktc_sigma, mu)
     n = Ym.shape[1]
     splits = [(np.array([i for i in range(n) if i != j]), np.array([j])) for j in range(n)]
-    results["ktc_real"] = evaluate({"gn": G_gn @ Ym, "tikhonov": G_tk @ Ym, "tv": Xtv},
-                                   rel_score(K["X"]), K["T"], K["grid"], splits)
+    imgs_ktc = {"gn": G_gn @ Ym, "tikhonov": G_tk @ Ym, "tv": Xtv}
+    results["ktc_real"] = evaluate(imgs_ktc, rel_score(K["X"]), K["T"], K["grid"], splits)
+    # cache the reconstructions for run_topology.py (data/ is not tracked by git)
+    np.savez_compressed(os.path.join(data, "exp6_recon_cache.npz"),
+                        **{f"sim_level3_{k}": v for k, v in imgs_sim.items()},
+                        **{f"ktc_real_{k}": v for k, v in imgs_ktc.items()})
     print(f"   real KTC2023: {n} phantoms (leave-one-out)")
     return results
 
