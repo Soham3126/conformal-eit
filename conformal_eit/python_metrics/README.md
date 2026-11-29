@@ -23,6 +23,7 @@ pip install -r requirements.txt
 | `kit_photo_gt.py` | Traces the true inclusion outlines from the KIT photographs (agar pieces by colour, head target from the screw marker) and saves check images | `data/kit_gt/*.npz`, `data/kit_gt/check_*.png` |
 | `run_kit.py` | Experiment 8: calibrates on each tank's simulated phantoms, then tests on the real KIT measurements. Repeats every analysis of Experiments 1–7 per tank: anomaly sets and their validity versus alpha, leave-one-setup-out calibration on the real data, the noise-normalised score, sets from Bayes/BAE/TV images, error bars with GREIT, Bayes, BAE and TV (and Bayes/BAE credible intervals), intervals for the total change and the area, Gauss–Newton/Tikhonov/TV comparison, segmentation metrics, topology and counting; needs `data/kit_<tank>.mat` from `run_exp8.m` (about 35 min) | `exp8_kit_sets.csv`, `exp8_kit_metrics.csv`, `exp8_kit_realcal.csv`, `exp8_kit_othersets.csv`, `exp8_kit_errbars.csv`, `exp8_kit_region.csv`, `exp8_kit_info.json`, `exp8_kit_figdata.npy` |
 | `make_fig_kit.py` | KIT figures: examples (photo, true outline, GREIT image, conformal sets), topology (persistence diagrams, outer-set components) and realised risk versus alpha | `fig_kit_examples.png`, `fig_kit_topology.png`, `fig_kit_validity.png` |
+| `run_stats.py` | Experiment 9: ablation study (set components, reconstruction dependency, error-bar components) and statistical tests (Friedman + post-hoc Wilcoxon with Holm correction, paired permutation tests, bootstrap 95% CIs, effect sizes, one-sided test of the realised calibration risk); needs the outputs of Experiments 1–8 (about 3 min) | `exp9_*.csv`, `fig_stats_risk.png` |
 
 All scripts accept `--root C:/path/to/EIT_Hybrid_Project` if the folder is moved, and `--alpha`.
 
@@ -60,3 +61,16 @@ Notes:
 - The head-tank target radii are 1.5 cm and 2.0 cm (the 3.0 / 4.0 cm in the data sheet are diameters).
 - Ground truth comes from the photographs, so it is accurate to a few millimetres only; the head
   target depth is not known from the photos.
+
+## Experiment 9: ablation study and statistical tests
+Run after everything else (it reads the cached data of Experiments 1–8, including
+`data/exp6_recon_cache.npz` from `run_comparison.py` and `results/exp8_kit_figdata.npy` from `run_kit.py`):
+
+    python python_metrics/run_stats.py
+
+Outputs in `results/`: `exp9_ablation_sets.csv` and `exp9_ablation_tests.csv` (Table 7),
+`exp9_recon_dependency.csv`, `exp9_recon_friedman.csv`, `exp9_recon_tests.csv` (Table 8),
+`exp9_errorbars.csv` (Table 9), `exp9_friedman.csv` and `exp9_tests.csv` (Table 10),
+`exp9_calibration_risk.csv` and `fig_stats_risk.png` (Figure 9), `exp9_kit_per_setup.csv`.
+Units of analysis: phantom (simulations: averaged over the splits where it is a test phantom;
+KTC2023: leave one out) or setup (KIT4/KIT5, repeats averaged).

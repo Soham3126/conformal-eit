@@ -231,7 +231,7 @@ def run_tank(tank, root, gt_dir, rng):
     rows.append(dict(tank=tank, data="sim", alpha=np.nan, method="GREIT 25%", spurious_inner=np.mean([s[0] for s in s25s]),
                      missed_outer=np.mean([s[1] for s in s25s]), area_inner=np.mean([s[2] for s in s25s])))
     # (2) calibrated on all simulations, tested on every real measurement
-    sets = {}
+    sets, thr = {}, {}
     for a in ALPHAS:
         th = thresholds_all(Lin_s, Lout_s, Lobj_s, Lcm_s, a)
         k_in, k_out = th["inner_both"], th["outer_both"]
@@ -242,7 +242,7 @@ def run_tank(tank, root, gt_dir, rng):
                          obj_missed_outer=Lobj_r[:, k_out].mean(), comp_spurious_inner=Lcomp_r[:, k_in].mean(),
                          lam_in=LGRID[k_in], lam_out=LGRID[k_out],
                          spurious_inner_both=Lin_r[:, k_in].mean(), missed_outer_both=Lout_r[:, k_out].mean()))
-        sets[a] = (k_in, k_out)
+        sets[a] = (k_in, k_out); thr[a] = {k: int(v) for k, v in th.items()}
     s25 = [set_losses(Sr[:, j] >= 0.25, Tr[:, j]) for j in range(len(files))]
     rows.append(dict(tank=tank, data="real", alpha=np.nan, method="GREIT 25%", spurious_inner=np.mean([s[0] for s in s25]),
                      missed_outer=np.mean([s[1] for s in s25]), area_inner=np.mean([s[2] for s in s25])))
@@ -331,7 +331,7 @@ def run_tank(tank, root, gt_dir, rng):
     cnt_r = np.array([tp.persistent_count(tp.persistence0(im, grid.tank), TAU[jt]) for im in imgr])
     info.update(count_tau=TAU[jt], count_exact_real=float(np.mean(cnt_r == true_r)),
                 count_exact_25=float(np.mean([tp.label(im >= 0.25)[1] == n for im, n in zip(imgr, true_r)])))
-    keep_fig = dict(Sr=Sr, Tr=Tr, XR=XR, grid=grid, files=files, sets=sets, C=C)
+    keep_fig = dict(Sr=Sr, Tr=Tr, XR=XR, grid=grid, files=files, sets=sets, thr=thr, C=C)
 
     # ---- the remaining analyses of the simulation and KTC2023 experiments ----
     ctx = dict(tank=tank, N=N, files=files, J=J, R=R, Dg=Dg, sigma=sigma, Ys=Ys, Y0=Y0, Yr=Yr, XT=XT, XR=XR, Ts=Ts, Tr=Tr,
